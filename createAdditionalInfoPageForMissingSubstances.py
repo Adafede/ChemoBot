@@ -331,8 +331,10 @@ def update_wikipedia_page(site, results):
             
             cas_nr = "{{CASRN|"+cas_nr+"}}" + AddOn
 
-        suspicious_instances = data['suspicious_instances']
-        suspicious_instances_text = ", ".join(f"{suspicious_instance}" for suspicious_instance in suspicious_instances)
+        suspicious_instances = list(dict.fromkeys(data['suspicious_instances']))
+        suspicious_instances_text = "".join(
+            s if s.startswith(", ") else f", {s}" for s in suspicious_instances
+        )
         if suspicious_instances_text:
             cas_nr += suspicious_instances_text
             if not fetch_failed:
@@ -528,7 +530,19 @@ def get_suspicious_instance_of_item(item):
     "Q924146", "Q12370", "Q2286901","Q12870","Q17339814","Q47154513", "Q6714735", "Q2585617", 
     "Q43460564","Q11173", "Q79529", "Q22683747","Q113145171","Q119892838","Q78155096", "Q170409", 
     "Q55662456", "Q67101749", "Q741844", "Q10400865","Q2468248","Q3965272", "Q2330866","Q78782478", 
-    "Q67101072" ]
+    "Q67101072",
+    "Q141501897",  # type of chemical group
+    "Q141501962",  # class of chemical groups
+    "Q74892521",   # imprecise class of chemical entities
+    "Q422248",     # monoclonal antibody
+    "Q447725",     # aluminium alloy
+    "Q907347",     # ferroalloy
+    "Q609809",     # protein isoform
+    "Q68461428",   # transmembrane transport protein superfamily
+    "Q911922",     # colourant
+    "Q1936581",    # mineral group
+    "Q1962961",    # analytical reagent (Nachweisreagenz)
+    ]
     
     if not item:
         return ""
@@ -553,7 +567,7 @@ def get_suspicious_instance_of_item(item):
             return ""   # alles ok → keine Ausgabe
 
         target.get()
-        target_label = target.labels.get("de") or target.labels.get("en") or target_id
+        target_label = target.labels.get("de") or target.labels.get("en") or target.id
         found_instances.append(target_label)
 
 
@@ -628,7 +642,10 @@ def get_infos_for_substances(site, substances):
             results[wikidata_id]["qids"] = qids
             results[wikidata_id]["searchcount"].append(searchcount)
             results[wikidata_id]["fetch_failed"] = fetch_failed
-            if suspicious_instance_text:
+            if (
+                suspicious_instance_text
+                and suspicious_instance_text not in results[wikidata_id]["suspicious_instances"]
+            ):
                 results[wikidata_id]["suspicious_instances"].append(suspicious_instance_text)
         
         # if (count >= 100):
